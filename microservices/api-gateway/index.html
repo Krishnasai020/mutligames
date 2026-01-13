@@ -1,86 +1,380 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>🐳 Docker Microservices Games</title>
+<title>🎮 Premium Microservices Games</title>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 * {margin:0;padding:0;box-sizing:border-box;}
-body {font-family:Arial,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;min-height:100vh;padding:20px;}
-.screen {display:none;min-height:100vh;}
-.screen.active {display:block;}
-.glass {background:rgba(255,255,255,0.15);backdrop-filter:blur(20px);border-radius:24px;padding:40px;max-width:500px;margin:50px auto;text-align:center;}
-input {width:100%;padding:16px;margin:20px 0;border:none;border-radius:16px;font-size:16px;}
-button {padding:16px 32px;background:linear-gradient(45deg,#ff6b6b,#feca57);color:white;border:none;border-radius:16px;font-size:16px;cursor:pointer;margin:10px;}
-button:hover {transform:translateY(-3px);}
-.games-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:40px;}
-.game-card {background:rgba(255,255,255,0.1);padding:30px;border-radius:20px;cursor:pointer;transition:all 0.3s;}
-.game-card:hover {transform:translateY(-10px);background:rgba(255,255,255,0.2);}
-.game-icon {font-size:3rem;margin-bottom:15px;}
-.header {display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.2);}
-.cell {width:85px;height:85px;border:3px solid rgba(255,255,255,0.3);border-radius:12px;font-size:2rem;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:5px;background:rgba(255,255,255,0.1);}
-.cell:hover {background:rgba(255,255,255,0.2);transform:scale(1.05);}
-#game-area {background:rgba(255,255,255,0.1);border-radius:20px;padding:30px;min-height:400px;margin-top:20px;}
-.status {text-align:center;margin-top:30px;padding:20px;background:rgba(255,255,255,0.2);border-radius:15px;}
-#guessInput {padding:15px;font-size:18px;border-radius:12px;border:none;width:200px;margin:20px;text-align:center;}
-.sudoku-grid {display:grid;grid-template-columns:repeat(9,1fr);gap:1px;max-width:450px;margin:20px auto;background:rgba(255,255,255,0.2);padding:10px;border-radius:12px;}
-.sudoku-cell {aspect-ratio:1;border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:1.8rem;font-weight:bold;background:rgba(255,255,255,0.1);cursor:pointer;}
-.sudoku-cell.given {background:rgba(76,175,80,0.7);cursor:default;}
-.sudoku-input {position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.9);padding:30px;border-radius:16px;text-align:center;display:none;z-index:1000;}
+body {font-family:'Segoe UI',Arial,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;min-height:100vh;overflow-x:hidden;}
+.screen {display:none;min-height:100vh;position:relative;}
+.screen.active {display:block;animation:fadeIn 0.5s;}
+@keyframes fadeIn {from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+.glass {background:rgba(255,255,255,0.15);backdrop-filter:blur(20px);border-radius:24px;border:1px solid rgba(255,255,255,0.2);padding:40px;max-width:500px;margin:50px auto;text-align:center;box-shadow:0 20px 40px rgba(0,0,0,0.1);}
+input {width:100%;padding:18px;margin:20px 0;border:none;border-radius:16px;font-size:16px;background:rgba(255,255,255,0.2);color:white;outline:none;}
+input::placeholder {color:rgba(255,255,255,0.7);}
+button {padding:16px 32px;background:linear-gradient(45deg,#ff6b6b,#feca57);color:white;border:none;border-radius:16px;font-size:16px;cursor:pointer;margin:10px;transition:all 0.3s;}
+button:hover {transform:translateY(-3px);box-shadow:0 10px 25px rgba(255,107,107,0.4);}
+button:active {transform:translateY(-1px);}
+
+.games-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:25px;margin-top:40px;}
+.game-card {background:rgba(255,255,255,0.12);padding:35px;border-radius:24px;cursor:pointer;transition:all 0.4s;border:1px solid rgba(255,255,255,0.1);position:relative;overflow:hidden;}
+.game-card::before {content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);transition:0.5s;}
+.game-card:hover::before {left:100%;}
+.game-card:hover {transform:translateY(-12px) scale(1.02);background:rgba(255,255,255,0.22);border-color:rgba(255,255,255,0.3);}
+.game-icon {font-size:4rem;margin-bottom:20px;display:block;}
+.game-title {font-size:1.5rem;margin-bottom:10px;}
+
+.header {display:flex;justify-content:space-between;align-items:center;margin-bottom:40px;padding:0 20px 20px;border-bottom:1px solid rgba(255,255,255,0.15);position:sticky;top:0;background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);z-index:100;}
+.back-btn {background:rgba(255,255,255,0.2);width:55px;height:55px;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center;}
+
+.tic-board {display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:320px;margin:30px auto;}
+.tic-cell {width:100px;height:100px;background:rgba(255,255,255,0.15);border:3px solid rgba(255,255,255,0.3);border-radius:16px;font-size:3rem;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;}
+.tic-cell:hover {background:rgba(255,255,255,0.25);transform:scale(1.05);}
+.tic-cell.x {color:#ff6b6b;animation:pulse 0.3s;}
+.tic-cell.o {color:#4ecdc4;animation:pulse 0.3s;}
+@keyframes pulse {0%{transform:scale(0.9);}50%{transform:scale(1.1);}100%{transform:scale(1);}}
+
+.guess-container {text-align:center;max-width:400px;margin:40px auto;background:rgba(255,255,255,0.1);padding:40px;border-radius:24px;}
+#guessInput {width:250px;padding:20px;font-size:20px;border-radius:20px;margin:20px 0;background:rgba(255,255,255,0.25);color:white;text-align:center;}
+
+.sudoku-grid {display:grid;grid-template-columns:repeat(9,1fr);gap:2px;max-width:500px;margin:20px auto;background:rgba(0,0,0,0.2);padding:15px;border-radius:20px;box-shadow:0 15px 35px rgba(0,0,0,0.2);}
+.sudoku-cell {aspect-ratio:1;border:2px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.9);color:#333;font-size:1.6rem;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.2s;}
+.sudoku-cell.given {background:rgba(76,175,80,0.9);cursor:default;color:#000;}
+.sudoku-cell:hover:not(.given) {background:rgba(255,193,7,0.9);transform:scale(1.08);}
+
+.puzzle-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:320px;margin:30px auto;}
+.puzzle-cell {width:75px;height:75px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:bold;border:3px solid rgba(255,255,255,0.3);cursor:pointer;transition:all 0.2s;}
+.puzzle-cell:hover {transform:scale(1.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);}
+
+.status {text-align:center;margin-top:30px;padding:25px;background:rgba(255,255,255,0.15);border-radius:20px;font-size:1.2rem;min-height:60px;display:flex;align-items:center;justify-content:center;}
+.controls {text-align:center;margin:20px;}
+.controls button {width:60px;height:60px;margin:5px;border-radius:50%;font-size:20px;background:linear-gradient(45deg,#ff6b6b,#feca57);}
+
+.sudoku-modal {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;z-index:1000;}
+.sudoku-modal.active {display:flex;}
+.modal-content {background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);padding:50px;border-radius:24px;text-align:center;max-width:300px;}
+.modal-number {width:120px;padding:20px;font-size:28px;border-radius:16px;border:3px solid #667eea;margin:20px 0;background:#fff;color:#333;}
 </style>
 </head>
 <body>
 <div id="login-screen" class="screen active">
-<div class="glass">
-<div style="font-size:4rem;margin-bottom:20px;">🐳</div>
-<h1>Docker Microservices Games</h1>
-<input type="text" id="username" placeholder="Enter username">
-<button onclick="login()">Start Playing</button>
-</div>
+  <div class="glass">
+    <div style="font-size:5rem;margin-bottom:30px;">🐳</div>
+    <h1>Premium Microservices Games</h1>
+    <p style="margin-bottom:30px;opacity:0.9;">5 Games: Tic-Tac-Toe, Number Guess, Sudoku, 2048, Number Puzzle</p>
+    <input type="text" id="username" placeholder="Enter your username">
+    <button onclick="login()">Start Gaming 🎮</button>
+  </div>
 </div>
 
 <div id="games-screen" class="screen">
-<div class="header">
-<div id="welcome-user"></div>
-<button onclick="logout()">Logout</button>
-</div>
-<div class="games-grid">
-<div class="game-card" onclick="selectGame('tic-tac-toe')"><div class="game-icon">✖️</div><h3>Tic-Tac-Toe</h3></div>
-<div class="game-card" onclick="selectGame('number-guess')"><div class="game-icon">🎯</div><h3>Number Guess</h3></div>
-<div class="game-card" onclick="selectGame('sudoku')"><div class="game-icon">🔢</div><h3>Sudoku</h3></div>
-</div>
+  <div class="header">
+    <div id="welcome-user" style="font-size:1.3rem;"></div>
+    <button onclick="logout()">Logout</button>
+  </div>
+  <div class="games-grid">
+    <div class="game-card" onclick="selectGame('tic-tac-toe')">
+      <div class="game-icon">✖️</div>
+      <div class="game-title">Tic-Tac-Toe</div>
+    </div>
+    <div class="game-card" onclick="selectGame('number-guess')">
+      <div class="game-icon">🎯</div>
+      <div class="game-title">Number Guess</div>
+    </div>
+    <div class="game-card" onclick="selectGame('sudoku')">
+      <div class="game-icon">🔢</div>
+      <div class="game-title">Sudoku</div>
+    </div>
+    <div class="game-card" onclick="selectGame('2048')">
+      <div class="game-icon">🎲</div>
+      <div class="game-title">2048</div>
+    </div>
+    <div class="game-card" onclick="selectGame('number-puzzle')">
+      <div class="game-icon">🔀</div>
+      <div class="game-title">Number Puzzle</div>
+    </div>
+  </div>
 </div>
 
 <div id="game-screen" class="screen">
-<div class="header">
-<button onclick="backToGames()" style="background:rgba(255,255,255,0.2);width:50px;">←</button>
-<h2 id="game-title">Loading...</h2>
-</div>
-<div id="game-area"></div>
+  <div class="header">
+    <button class="back-btn" onclick="backToGames()">←</button>
+    <h2 id="game-title">Loading...</h2>
+  </div>
+  <div id="game-area"></div>
+  <div id="game-status" class="status">Loading game...</div>
 </div>
 
-<div id="sudoku-input" class="sudoku-input">
-<div style="font-size:2rem;margin-bottom:20px;">Enter number (1-9)</div>
-<input type="number" id="sudoku-number" min="1" max="9" maxlength="1">
-<br>
-<button onclick="placeSudokuNumber()">OK</button>
-<button onclick="closeSudokuInput()">Cancel</button>
+<div id="sudoku-modal" class="sudoku-modal">
+  <div class="modal-content">
+    <div style="font-size:2.5rem;margin-bottom:20px;">Enter Number</div>
+    <input type="number" id="sudoku-number" class="modal-number" min="1" max="9" maxlength="1">
+    <br>
+    <button onclick="placeSudokuNumber()">Place Number</button>
+    <button onclick="closeSudokuModal()">Cancel</button>
+  </div>
 </div>
 
 <script>
-let currentUser='',currentGame='',currentGameData={},sudokuSelectedCell=null;
-function showScreen(e){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')),document.getElementById(e).classList.add('active');}
-function login(){const e=document.getElementById('username').value.trim();e?(currentUser=e,document.getElementById('welcome-user').textContent=`Welcome, ${e}!`,showScreen('games-screen')):alert('Enter username!');}
-function logout(){currentUser='';document.getElementById('username').value='';showScreen('login-screen');}
-function backToGames(){showScreen('games-screen');}
-async function selectGame(e){currentGame=e,document.getElementById('game-title').textContent=e.replace('-',' ').toUpperCase(),showScreen('game-screen'),await loadGame(e);}
-async function loadGame(e){const a=document.getElementById('game-area');a.innerHTML='<div style="text-align:center;padding:60px;color:white;"><div style="font-size:4rem;">🎮</div>Loading...</div>';try{const t=await fetch(`/api/games/${e}/start?user=${currentUser}`);currentGameData=await t.json(),renderGame(e)}catch(t){a.innerHTML='<div style="color:#ff6b6b;padding:40px;text-align:center;">Server error!</div>';}}
-function renderGame(e){const a=document.getElementById('game-area');if('tic-tac-toe'===e){let t='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:270px;margin:30px auto;">';currentGameData.board.forEach((e,a)=>{t+=`<div class="cell" onclick="makeMove('tic-tac-toe', ${a})">${e}</div>`;}),t+='</div><div class="status">'+currentGameData.status+'</div>',a.innerHTML=t}else if('guess-number'===e)a.innerHTML=`<div style="text-align:center;"><div style="font-size:3rem;margin-bottom:20px;">🎯</div><div style="font-size:1.5rem;margin-bottom:30px;">${currentGameData.status}</div><div style="background:rgba(255,255,255,0.1);padding:30px;border-radius:20px;display:inline-block;"><input id="guessInput" type="number" min="1" max="100" placeholder="1-100"><br><button onclick="makeGuess()" style="padding:15px 30px;">Guess!</button></div></div>`;else if('sudoku'===e){let t='<div class="sudoku-grid">';currentGameData.board.forEach((e,a)=>{e.forEach((e,s)=>{const n=currentGameData.original[a][s]!==0;t+=`<div class="sudoku-cell ${n?'given':''}" onclick="selectSudokuCell(${a},${s})">${e||0}</div>`;});}),t+='</div><div class="status">'+currentGameData.status+'</div>',a.innerHTML=t;}}
-async function makeMove(e,a){try{const t=e==='guess-number'?'/guess':'/move',s=await fetch(`/api/games/${e}${t}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:currentUser,position:a})}),n=await s.json();n.success!==!1&&(currentGameData=n.game,renderGame(e));}catch(e){console.error('Move failed');}}
-function makeGuess(){const e=parseInt(document.getElementById('guessInput').value);(!e||e<1||e>100)&&alert('Enter 1-100'),makeMove('guess-number',e);}
-function selectSudokuCell(e,a){sudokuSelectedCell={row:e,col:a},document.getElementById('sudoku-input').style.display='block',document.getElementById('sudoku-number').focus();}
-async function placeSudokuNumber(){const e=parseInt(document.getElementById('sudoku-number').value);if(!e||e<1||e>9)return alert('Enter 1-9');try{const a=await fetch('/api/games/sudoku/fill',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:currentUser,row:sudokuSelectedCell.row,col:sudokuSelectedCell.col,value:e})}),t=await a.json();t.success?(currentGameData=t.game,renderGame('sudoku')):alert(t.error)}catch(e){alert('Server error');}closeSudokuInput();}
-function closeSudokuInput(){document.getElementById('sudoku-input').style.display='none',document.getElementById('sudoku-number').value='';}
+let currentUser = '', currentGame = '', currentGameData = {}, sudokuSelectedCell = null;
+
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+}
+
+function login() {
+  const username = document.getElementById('username').value.trim();
+  if (!username) return alert('Please enter a username!');
+  currentUser = username;
+  document.getElementById('welcome-user').textContent = `Welcome back, ${username}!`;
+  showScreen('games-screen');
+}
+
+function logout() { 
+  currentUser = ''; 
+  document.getElementById('username').value = ''; 
+  showScreen('login-screen'); 
+}
+
+function backToGames() { showScreen('games-screen'); }
+
+async function selectGame(game) {
+  currentGame = game;
+  document.getElementById('game-title').textContent = game.replace(/[-_]/g, ' ').toUpperCase();
+  showScreen('game-screen');
+  await loadGame(game);
+}
+
+async function loadGame(game) {
+  document.getElementById('game-status').textContent = 'Loading game...';
+  document.getElementById('game-area').innerHTML = '<div style="text-align:center;padding:40px;color:#fff;font-size:1.5rem;">Loading...</div>';
+  
+  try {
+    const response = await fetch(`/api/games/${game}/start?user=${currentUser}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    
+    currentGameData = await response.json();
+    
+    // ✅ SAFETY CHECK: Validate game data structure
+    if (!currentGameData || typeof currentGameData !== 'object') {
+      throw new Error('Invalid game data received');
+    }
+    
+    renderGame(game);
+  } catch (error) {
+    console.error('Load game error:', error);
+    document.getElementById('game-area').innerHTML = '<div style="color:#ff6b6b;text-align:center;padding:40px;">Failed to load game. Please try again.</div>';
+    document.getElementById('game-status').textContent = `❌ Failed to load ${game}: ${error.message}`;
+  }
+}
+
+function renderGame(game) {
+  const gameArea = document.getElementById('game-area');
+  
+  // ✅ ALWAYS clear first
+  gameArea.innerHTML = '';
+  
+  try {
+    if (game === 'tic-tac-toe') {
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        throw new Error('Invalid tic-tac-toe board');
+      }
+      let html = '<div class="tic-board">';
+      currentGameData.board.forEach((cell, index) => {
+        const symbolClass = cell === 'X' ? 'x' : cell === 'O' ? 'o' : '';
+        html += `<div class="tic-cell ${symbolClass}" onclick="makeTicMove(${index})">${cell || ''}</div>`;
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+    
+    else if (game === 'number-guess') {
+      gameArea.innerHTML = `
+        <div class="guess-container">
+          <div style="font-size:3rem;margin-bottom:30px;">🎯</div>
+          <input id="guessInput" type="number" min="1" max="100" placeholder="Guess 1-100">
+          <br>
+          <button onclick="makeGuess()" style="padding:18px 40px;margin-top:20px;font-size:18px;">Make Guess</button>
+        </div>
+      `;
+    }
+    
+    else if (game === 'sudoku') {
+      if (!currentGameData?.board || !currentGameData?.original) {
+        throw new Error('Invalid sudoku data');
+      }
+      let html = '<div class="sudoku-grid">';
+      currentGameData.board.forEach((row, rowIndex) => {
+        if (!Array.isArray(row)) throw new Error('Invalid sudoku row');
+        row.forEach((cell, colIndex) => {
+          const isGiven = currentGameData.original[rowIndex][colIndex] !== 0;
+          html += `<div class="sudoku-cell ${isGiven ? 'given' : ''}" onclick="selectSudokuCell(${rowIndex},${colIndex})">${cell || ''}</div>`;
+        });
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+
+    else if (game === '2048') {
+      // ✅ 2048 SAFETY CHECKS
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        document.getElementById('game-status').textContent = '2048 data invalid. Restarting...';
+        setTimeout(() => loadGame('2048'), 1000);
+        return;
+      }
+      
+      let html = '<div class="puzzle-grid">';
+      currentGameData.board.forEach((row, i) => {
+        if (!Array.isArray(row)) return;
+        row.forEach((cell, j) => {
+          const gradient = cell > 512 ? 'linear-gradient(45deg,#ff6b6b,#feca57)' : 
+                          cell > 64 ? 'linear-gradient(45deg,#4ecdc4,#45b7d1)' : 
+                          cell ? `linear-gradient(45deg,#a8e6cf,#94d0cc)` : 
+                          'rgba(255,255,255,0.1)';
+          const size = cell > 1000 ? '1.2rem' : cell > 100 ? '1.4rem' : '1.6rem';
+          const color = cell > 8 ? '#333' : '#fff';
+          html += `<div class="puzzle-cell" style="background:${gradient};font-size:${size};color:${color};">${cell||''}</div>`;
+        });
+      });
+      html += '</div><div class="controls">';
+      ['left', 'up', 'right', 'down'].forEach(dir => {
+        const symbol = dir === 'left' ? '←' : dir === 'up' ? '↑' : dir === 'right' ? '→' : '↓';
+        html += `<button onclick="make2048Move('${dir}')">${symbol}</button>`;
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+
+    else if (game === 'number-puzzle') {
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        throw new Error('Invalid number puzzle board');
+      }
+      let html = '<div class="puzzle-grid">';
+      currentGameData.board.forEach((row, i) => {
+        if (!Array.isArray(row)) return;
+        row.forEach((cell, j) => {
+          const bg = cell ? `linear-gradient(45deg,#feca57,#ff9a9e)` : 'rgba(255,255,255,0.1)';
+          html += `<div class="puzzle-cell" style="background:${bg};font-size:1.8rem;color:#333;" onclick="makePuzzleMove(${i},${j})">${cell||''}</div>`;
+        });
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+    
+    // ✅ Set status LAST
+    document.getElementById('game-status').textContent = currentGameData.status || 'Ready!';
+    
+  } catch (error) {
+    console.error('Render error:', error);
+    gameArea.innerHTML = '<div style="color:#ff6b6b;text-align:center;padding:40px;">Render error. Please restart game.</div>';
+    document.getElementById('game-status').textContent = 'Error: ' + error.message;
+  }
+}
+
+// Game Functions
+async function makeTicMove(position) {
+  try {
+    const response = await fetch('/api/games/tic-tac-toe/move', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({user: currentUser, position})
+    });
+    const result = await response.json();
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('tic-tac-toe');
+    }
+  } catch (e) {
+    document.getElementById('game-status').textContent = 'Move failed!';
+  }
+}
+
+function makeGuess() {
+  const guess = parseInt(document.getElementById('guessInput').value);
+  if (!guess || guess < 1 || guess > 100) return alert('Enter 1-100');
+  
+  fetch('/api/games/number-guess/guess', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, guess})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('number-guess');
+    }
+  });
+}
+
+function selectSudokuCell(row, col) {
+  const cell = document.querySelector(`[onclick="selectSudokuCell(${row},${col})"]`);
+  if (cell?.classList.contains('given')) return;
+  
+  sudokuSelectedCell = {row, col};
+  document.getElementById('sudoku-modal').classList.add('active');
+  document.getElementById('sudoku-number').focus();
+}
+
+function placeSudokuNumber() {
+  const value = parseInt(document.getElementById('sudoku-number').value);
+  if (!value || value < 1 || value > 9) return alert('Enter 1-9');
+  
+  fetch('/api/games/sudoku/fill', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, row: sudokuSelectedCell.row, col: sudokuSelectedCell.col, value})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('sudoku');
+    } else {
+      alert(result.error || 'Invalid move');
+    }
+  });
+  closeSudokuModal();
+}
+
+function closeSudokuModal() {
+  document.getElementById('sudoku-modal').classList.remove('active');
+  document.getElementById('sudoku-number').value = '';
+}
+
+async function make2048Move(direction) {
+  fetch('/api/games/2048/move', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, direction})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('2048');
+    }
+  });
+}
+
+async function makePuzzleMove(row, col) {
+  fetch('/api/games/number-puzzle/move', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, position: [row, col]})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('number-puzzle');
+    }
+  });
+}
 </script>
 </body>
 </html>
+

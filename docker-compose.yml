@@ -8,6 +8,8 @@ services:
       - tic-tac-toe
       - number-guess
       - sudoku
+      - game-2048
+      - number-puzzle
     networks:
       - game-network
 
@@ -35,6 +37,23 @@ services:
     networks:
       - game-network
 
+  game-2048:
+    build: ./microservices/2048
+    container_name: game-2048
+    expose:
+      - "3004"
+    networks:
+      - game-network
+
+  number-puzzle:
+    build: ./microservices/number-puzzle
+    container_name: number-puzzle
+    expose:
+      - "3005"
+    networks:
+      - game-network
+
 networks:
   game-network:
     driver: bridge
+

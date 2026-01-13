@@ -44,12 +44,18 @@ button:active {transform:translateY(-1px);}
 .sudoku-cell.given {background:rgba(76,175,80,0.9);cursor:default;color:#000;}
 .sudoku-cell:hover:not(.given) {background:rgba(255,193,7,0.9);transform:scale(1.08);}
 
+.puzzle-grid {display:grid;grid-template-columns:repeat(4,1fr);gap:12px;max-width:320px;margin:30px auto;}
+.puzzle-cell {width:75px;height:75px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:bold;border:3px solid rgba(255,255,255,0.3);cursor:pointer;transition:all 0.2s;}
+.puzzle-cell:hover {transform:scale(1.05);box-shadow:0 5px 15px rgba(0,0,0,0.3);}
+
+.status {text-align:center;margin-top:30px;padding:25px;background:rgba(255,255,255,0.15);border-radius:20px;font-size:1.2rem;min-height:60px;display:flex;align-items:center;justify-content:center;}
+.controls {text-align:center;margin:20px;}
+.controls button {width:60px;height:60px;margin:5px;border-radius:50%;font-size:20px;background:linear-gradient(45deg,#ff6b6b,#feca57);}
+
 .sudoku-modal {position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;align-items:center;justify-content:center;z-index:1000;}
 .sudoku-modal.active {display:flex;}
 .modal-content {background:rgba(255,255,255,0.95);backdrop-filter:blur(20px);padding:50px;border-radius:24px;text-align:center;max-width:300px;}
 .modal-number {width:120px;padding:20px;font-size:28px;border-radius:16px;border:3px solid #667eea;margin:20px 0;background:#fff;color:#333;}
-
-.status {text-align:center;margin-top:30px;padding:25px;background:rgba(255,255,255,0.15);border-radius:20px;font-size:1.2rem;min-height:60px;display:flex;align-items:center;justify-content:center;}
 </style>
 </head>
 <body>
@@ -57,7 +63,7 @@ button:active {transform:translateY(-1px);}
   <div class="glass">
     <div style="font-size:5rem;margin-bottom:30px;">🐳</div>
     <h1>Premium Microservices Games</h1>
-    <p style="margin-bottom:30px;opacity:0.9;">Play Tic-Tac-Toe, Number Guess & Sudoku</p>
+    <p style="margin-bottom:30px;opacity:0.9;">5 Games: Tic-Tac-Toe, Number Guess, Sudoku, 2048, Number Puzzle</p>
     <input type="text" id="username" placeholder="Enter your username">
     <button onclick="login()">Start Gaming 🎮</button>
   </div>
@@ -80,6 +86,14 @@ button:active {transform:translateY(-1px);}
     <div class="game-card" onclick="selectGame('sudoku')">
       <div class="game-icon">🔢</div>
       <div class="game-title">Sudoku</div>
+    </div>
+    <div class="game-card" onclick="selectGame('2048')">
+      <div class="game-icon">🎲</div>
+      <div class="game-title">2048</div>
+    </div>
+    <div class="game-card" onclick="selectGame('number-puzzle')">
+      <div class="game-icon">🔀</div>
+      <div class="game-title">Number Puzzle</div>
     </div>
   </div>
 </div>
@@ -129,63 +143,138 @@ function backToGames() { showScreen('games-screen'); }
 
 async function selectGame(game) {
   currentGame = game;
-  document.getElementById('game-title').textContent = game.replace('-', ' ').toUpperCase();
+  document.getElementById('game-title').textContent = game.replace(/[-_]/g, ' ').toUpperCase();
   showScreen('game-screen');
   await loadGame(game);
 }
 
 async function loadGame(game) {
   document.getElementById('game-status').textContent = 'Loading game...';
+  document.getElementById('game-area').innerHTML = '<div style="text-align:center;padding:40px;color:#fff;font-size:1.5rem;">Loading...</div>';
   
   try {
     const response = await fetch(`/api/games/${game}/start?user=${currentUser}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    
     currentGameData = await response.json();
+    
+    // ✅ SAFETY CHECK: Validate game data structure
+    if (!currentGameData || typeof currentGameData !== 'object') {
+      throw new Error('Invalid game data received');
+    }
+    
     renderGame(game);
   } catch (error) {
-    document.getElementById('game-status').innerHTML = `❌ Failed to load ${game}: ${error.message}`;
+    console.error('Load game error:', error);
+    document.getElementById('game-area').innerHTML = '<div style="color:#ff6b6b;text-align:center;padding:40px;">Failed to load game. Please try again.</div>';
+    document.getElementById('game-status').textContent = `❌ Failed to load ${game}: ${error.message}`;
   }
 }
 
 function renderGame(game) {
   const gameArea = document.getElementById('game-area');
   
-  if (game === 'tic-tac-toe') {
-    let html = '<div class="tic-board">';
-    currentGameData.board.forEach((cell, index) => {
-      const symbolClass = cell === 'X' ? 'x' : cell === 'O' ? 'o' : '';
-      html += `<div class="tic-cell ${symbolClass}" onclick="makeTicMove(${index})">${cell || ''}</div>`;
-    });
-    html += '</div>';
-    gameArea.innerHTML = html;
-    document.getElementById('game-status').textContent = currentGameData.status;
-  }
+  // ✅ ALWAYS clear first
+  gameArea.innerHTML = '';
   
-  else if (game === 'number-guess') {
-    gameArea.innerHTML = `
-      <div class="guess-container">
-        <div style="font-size:3rem;margin-bottom:30px;">🎯</div>
-        <input id="guessInput" type="number" min="1" max="100" placeholder="Guess 1-100">
-        <br>
-        <button onclick="makeGuess()" style="padding:18px 40px;margin-top:20px;font-size:18px;">Make Guess</button>
-      </div>
-    `;
-    document.getElementById('game-status').textContent = currentGameData.status;
-  }
-  
-  else if (game === 'sudoku') {
-    let html = '<div class="sudoku-grid">';
-    currentGameData.board.forEach((row, rowIndex) => {
-      row.forEach((cell, colIndex) => {
-        const isGiven = currentGameData.original[rowIndex][colIndex] !== 0;
-        html += `<div class="sudoku-cell ${isGiven ? 'given' : ''}" onclick="selectSudokuCell(${rowIndex},${colIndex})">${cell || ''}</div>`;
+  try {
+    if (game === 'tic-tac-toe') {
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        throw new Error('Invalid tic-tac-toe board');
+      }
+      let html = '<div class="tic-board">';
+      currentGameData.board.forEach((cell, index) => {
+        const symbolClass = cell === 'X' ? 'x' : cell === 'O' ? 'o' : '';
+        html += `<div class="tic-cell ${symbolClass}" onclick="makeTicMove(${index})">${cell || ''}</div>`;
       });
-    });
-    html += '</div>';
-    gameArea.innerHTML = html;
-    document.getElementById('game-status').textContent = currentGameData.status;
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+    
+    else if (game === 'number-guess') {
+      gameArea.innerHTML = `
+        <div class="guess-container">
+          <div style="font-size:3rem;margin-bottom:30px;">🎯</div>
+          <input id="guessInput" type="number" min="1" max="100" placeholder="Guess 1-100">
+          <br>
+          <button onclick="makeGuess()" style="padding:18px 40px;margin-top:20px;font-size:18px;">Make Guess</button>
+        </div>
+      `;
+    }
+    
+    else if (game === 'sudoku') {
+      if (!currentGameData?.board || !currentGameData?.original) {
+        throw new Error('Invalid sudoku data');
+      }
+      let html = '<div class="sudoku-grid">';
+      currentGameData.board.forEach((row, rowIndex) => {
+        if (!Array.isArray(row)) throw new Error('Invalid sudoku row');
+        row.forEach((cell, colIndex) => {
+          const isGiven = currentGameData.original[rowIndex][colIndex] !== 0;
+          html += `<div class="sudoku-cell ${isGiven ? 'given' : ''}" onclick="selectSudokuCell(${rowIndex},${colIndex})">${cell || ''}</div>`;
+        });
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+
+    else if (game === '2048') {
+      // ✅ 2048 SAFETY CHECKS
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        document.getElementById('game-status').textContent = '2048 data invalid. Restarting...';
+        setTimeout(() => loadGame('2048'), 1000);
+        return;
+      }
+      
+      let html = '<div class="puzzle-grid">';
+      currentGameData.board.forEach((row, i) => {
+        if (!Array.isArray(row)) return;
+        row.forEach((cell, j) => {
+          const gradient = cell > 512 ? 'linear-gradient(45deg,#ff6b6b,#feca57)' : 
+                          cell > 64 ? 'linear-gradient(45deg,#4ecdc4,#45b7d1)' : 
+                          cell ? `linear-gradient(45deg,#a8e6cf,#94d0cc)` : 
+                          'rgba(255,255,255,0.1)';
+          const size = cell > 1000 ? '1.2rem' : cell > 100 ? '1.4rem' : '1.6rem';
+          const color = cell > 8 ? '#333' : '#fff';
+          html += `<div class="puzzle-cell" style="background:${gradient};font-size:${size};color:${color};">${cell||''}</div>`;
+        });
+      });
+      html += '</div><div class="controls">';
+      ['left', 'up', 'right', 'down'].forEach(dir => {
+        const symbol = dir === 'left' ? '←' : dir === 'up' ? '↑' : dir === 'right' ? '→' : '↓';
+        html += `<button onclick="make2048Move('${dir}')">${symbol}</button>`;
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+
+    else if (game === 'number-puzzle') {
+      if (!currentGameData?.board || !Array.isArray(currentGameData.board)) {
+        throw new Error('Invalid number puzzle board');
+      }
+      let html = '<div class="puzzle-grid">';
+      currentGameData.board.forEach((row, i) => {
+        if (!Array.isArray(row)) return;
+        row.forEach((cell, j) => {
+          const bg = cell ? `linear-gradient(45deg,#feca57,#ff9a9e)` : 'rgba(255,255,255,0.1)';
+          html += `<div class="puzzle-cell" style="background:${bg};font-size:1.8rem;color:#333;" onclick="makePuzzleMove(${i},${j})">${cell||''}</div>`;
+        });
+      });
+      html += '</div>';
+      gameArea.innerHTML = html;
+    }
+    
+    // ✅ Set status LAST
+    document.getElementById('game-status').textContent = currentGameData.status || 'Ready!';
+    
+  } catch (error) {
+    console.error('Render error:', error);
+    gameArea.innerHTML = '<div style="color:#ff6b6b;text-align:center;padding:40px;">Render error. Please restart game.</div>';
+    document.getElementById('game-status').textContent = 'Error: ' + error.message;
   }
 }
 
+// Game Functions
 async function makeTicMove(position) {
   try {
     const response = await fetch('/api/games/tic-tac-toe/move', {
@@ -223,7 +312,7 @@ function makeGuess() {
 
 function selectSudokuCell(row, col) {
   const cell = document.querySelector(`[onclick="selectSudokuCell(${row},${col})"]`);
-  if (cell.classList.contains('given')) return;
+  if (cell?.classList.contains('given')) return;
   
   sudokuSelectedCell = {row, col};
   document.getElementById('sudoku-modal').classList.add('active');
@@ -255,6 +344,37 @@ function closeSudokuModal() {
   document.getElementById('sudoku-modal').classList.remove('active');
   document.getElementById('sudoku-number').value = '';
 }
+
+async function make2048Move(direction) {
+  fetch('/api/games/2048/move', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, direction})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('2048');
+    }
+  });
+}
+
+async function makePuzzleMove(row, col) {
+  fetch('/api/games/number-puzzle/move', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({user: currentUser, position: [row, col]})
+  })
+  .then(res => res.json())
+  .then(result => {
+    if (result.success) {
+      currentGameData = result.game;
+      renderGame('number-puzzle');
+    }
+  });
+}
 </script>
 </body>
 </html>
+
